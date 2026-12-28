@@ -29,7 +29,7 @@ label{display:block;font-size:.85rem;color:var(--mu);margin:.6rem 0 .2rem}
 .fld .h span{font-size:.8rem;color:var(--mu)}
 .copy{min-height:38px;padding:0 12px;font-size:.85rem;border-radius:10px;flex:0 0 auto}
 .copy.done{background:var(--ok);color:#000;border-color:var(--ok)}
-.nid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
+.nid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px;direction:ltr}
 .nid input{min-height:44px;text-align:center;font-size:1.15rem;padding:0;font-weight:700;border-radius:8px}
 .nid input.low{border-color:var(--wa);background:rgba(251,191,36,.08)}
 .nid input.bad{border-color:var(--er);background:rgba(248,113,113,.10)}
