@@ -19,6 +19,9 @@ label{display:block;font-size:.85rem;color:var(--mu);margin:.6rem 0 .2rem}
 .drop{border:2px dashed var(--pr);border-radius:14px;padding:16px;text-align:center;cursor:pointer;background:rgba(45,212,191,.05)}
 .drop.on{border-style:solid;background:rgba(45,212,191,.12)}
 .drop img{max-width:100%;max-height:150px;border-radius:10px;display:block;margin:8px auto 0}
+.drop.drag{border-style:solid;border-color:var(--ok);background:rgba(74,222,128,.12)}
+.drop b{display:block;font-size:.95rem;margin-bottom:2px}
+button.mini{min-height:34px;padding:0 10px;font-size:.8rem;border-radius:9px;flex:0 1 auto}
 .drop small{color:var(--mu);display:block;font-size:.78rem;margin-top:4px}
 .msg{margin:.35rem 0;font-size:.9rem;overflow-wrap:anywhere}
 .w{color:var(--wa)}.e{color:var(--er)}.o{color:var(--ok)}.mu{color:var(--mu)}
