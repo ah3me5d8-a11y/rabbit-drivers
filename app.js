@@ -184,7 +184,7 @@
   function renderDecode() {
     var v = state.nid;
     var d = NID.decode(v);
-    $('dBirth').textContent = d.birthAr || '—';
+    $('dBirth').textContent = d.birth ? (String(d.day).padStart(2, '0') + '/' + String(d.month).padStart(2, '0') + '/' + d.year) : '—';
     $('dAge').textContent = d.birth ? (NID.age(d.birth) + ' سنة') : '—';
     $('dGov').textContent = d.govName || '—';
     $('dSex').textContent = (v.length === 14) ? d.gender : '—';
