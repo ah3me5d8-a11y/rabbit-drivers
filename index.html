@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>بطاقة مندوب ← فورم Rabbit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bsm">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+<h1>بطاقة مندوب ← فورم Rabbit</h1>
+<div class="msg mu" style="text-align:center;font-size:.85rem">كل حاجة بتحصل على تليفونك. صور البطاقة مش بتطلع منه ولا بتترفع لأي مكان.</div>
+
+<div class="card">
+  <h2><span class="n">١</span> صوّر وش البطاقة</h2>
+  <div class="drop" id="dropId">اضغط لتصوير البطاقة أو اختيار صورة من المعرض
+    <input id="fileId" type="file" accept="image/*" capture="environment" hidden>
+    <img id="prevId" class="hidden" alt="">
+    <small>صوّر البطاقة كاملة، أفقية، على أرضية فاتحة، والإضاءة من غير انعكاس.</small>
+  </div>
+  <div class="row"><button class="p big" id="readId" disabled>اقرأ البطاقة</button></div>
+  <div id="stId"></div>
+</div>
+
+<div class="card" id="resCard">
+  <h2><span class="n">٢</span> بيانات المندوب</h2>
+
+  <div class="fld">
+    <div class="h"><span>الاسم زي ما هو مطبوع في البطاقة</span><button class="copy" data-copy="name">نسخ</button></div>
+    <input id="name" placeholder="اكتب الاسم لو ما اتقرأش" autocomplete="off">
+  </div>
+
+  <div class="fld">
+    <div class="h"><span>الاسم بالإنجليزي (لفورم Rabbit)</span><button class="copy" data-copy="nameEn">نسخ</button></div>
+    <input id="nameEn" placeholder="Mohamed Ibrahim Abdallah Elsayed" autocomplete="off" dir="ltr" style="text-align:left">
+    <div class="msg mu" style="font-size:.8rem">مترجم تلقائي من العربي — <b>راجعه وصحّحه</b> قبل ما تنسخه. لو عدّلت الاسم العربي بيتحدث لوحده، ولو عدّلت الإنجليزي بيفضل زي ما كتبته.</div>
+  </div>
+
+  <div class="fld">
+    <div class="h"><span>الرقم القومي (١٤ رقم)</span><button class="copy" data-copy="nid">نسخ</button></div>
+    <div class="nid" id="nidGrid"></div>
+    <div class="msg mu" style="font-size:.8rem">الخانات اللي ملوّنة أصفر القارئ مش واثق فيها — راجعها من البطاقة وصحّحها. الخانة اللي فوقها أحمر معناها غلط في القواعد.</div>
+  </div>
+
+  <div class="fld">
+    <div class="h"><span>البيانات المستخرجة من الرقم القومي</span></div>
+    <div class="g2" style="margin-top:6px">
+      <div><label>تاريخ الميلاد</label><div class="v" id="dBirth">—</div></div>
+      <div><label>السن</label><div class="v" id="dAge">—</div></div>
+      <div><label>المحافظة</label><div class="v" id="dGov">—</div></div>
+      <div><label>النوع</label><div class="v" id="dSex">—</div></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="fld">
+    <div class="h"><span>رقم الموبايل (اختياري — للّستة بس)</span></div>
+    <input id="phone" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="off">
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="n">٣</span> رخصة القيادة (اختياري)</h2>
+  <div class="g2">
+    <div class="drop" id="dropLicF">وش الرخصة<input id="fileLicF" type="file" accept="image/*" capture="environment" hidden><img id="prevLicF" class="hidden" alt=""></div>
+    <div class="drop" id="dropLicB">ظهر الرخصة<input id="fileLicB" type="file" accept="image/*" capture="environment" hidden><img id="prevLicB" class="hidden" alt=""></div>
+  </div>
+  <div class="row"><button id="readLic" disabled>اقرأ الرخصة</button></div>
+  <div id="stLic"></div>
+
+  <div class="fld">
+    <div class="h"><span>رقم الرخصة</span><button class="copy" data-copy="licNo">نسخ</button></div>
+    <input id="licNo" placeholder="اكتبه من الرخصة" autocomplete="off" inputmode="numeric">
+  </div>
+  <div class="fld">
+    <div class="h"><span>تاريخ انتهاء الرخصة</span><button class="copy" data-copy="licExp">نسخ</button></div>
+    <input id="licExp" placeholder="٢٠٢٨/٠٥/١١ أو 11/05/2028" autocomplete="off">
+    <div class="msg" id="licExpLine" style="font-weight:700"></div>
+    <div id="licExpWarn"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="n">٤</span> فورم Rabbit</h2>
+  <div class="msg">الفورم بتاع Rabbit <b>مش بيقبل تعبئة تلقائية</b> من رابط زي فورمات Google اللي في صفحتك القديمة، فمفيش طريقة تخليه يتعبّى لوحده. الطريقة هنا: تفتح الفورم، وكل خانة جنبها زر «نسخ» في الصفحة دي تلزقها فيه.</div>
+  <div class="row"><button class="p big" id="openForm">افتح فورم تسجيل مندوب جديد ↗</button></div>
+  <div class="msg mu" style="font-size:.8rem">بيفتح في تاب جديد: rider-performance.rabbitmart.com/riders/new</div>
+</div>
+
+<div class="card">
+  <h2><span class="n">٥</span> المناديب اللي خلصتهم</h2>
+  <div class="row"><button class="p" id="saveDriver">احفظ المندوب في اللستة</button><button id="exportCsv">تنزيل CSV</button><button id="clearList">مسح اللستة</button></div>
+  <div id="listMsg"></div>
+  <div class="list" id="list"></div>
+</div>
+
+<div class="card">
+  <details>
+    <summary>النص المقروء من الصورة (للمراجعة)</summary>
+    <pre id="raw"></pre>
+  </details>
+  <div class="msg mu" style="font-size:.78rem;margin-top:8px">القراءة بتشتغل جوه المتصفح: Tesseract للاسم والنصوص، وقارئ أرقام صغير للرقم القومي. أول مرة بس بيحمّل ملفات اللغة من الإنترنت (٢ ميجا تقريبًا)، وبعد كده بتبقى محفوظة.</div>
+</div>
+
+<div class="bar">
+  <button class="p btn" id="barOpen">افتح فورم Rabbit</button>
+  <button class="btn" id="barCopy">انسخ الرقم القومي</button>
+</div>
+
+<script src="digitnet.js"></script>
+<script src="nid.js"></script>
+<script src="translit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
