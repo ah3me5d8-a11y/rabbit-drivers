@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var state = { idCanvas: null, licF: null, licB: null, nid: [], conf: [] };
+  var state = { idCanvas: null, backCanvas: null, licF: null, licB: null, nid: [], conf: [] };
   var FORM_URL = 'https://rider-performance.rabbitmart.com/riders/new';
 
   /* ---------- أدوات ---------- */
@@ -220,6 +220,7 @@
   function copyValue(what) {
     if (what === 'name') return $('name').value.trim();
     if (what === 'nameEn') return $('nameEn').value.trim();
+    if (what === 'addr') return $('addr').value.trim();
     if (what === 'nid') return (state.nid || '').replace(/[^0-9]/g, '');
     if (what === 'licNo') return $('licNo').value.trim();
     if (what === 'licExp') return isoFromAny($('licExp').value) || $('licExp').value.trim();
@@ -290,30 +291,165 @@
   }
   $('licExp').addEventListener('input', renderExpiry);
 
-  /* ---------- اختيار الصور ---------- */
-  function wireDrop(dropId, fileId, prevId, onPick) {
-    var drop = $(dropId), file = $(fileId), prev = $(prevId);
-    drop.addEventListener('click', function () { file.click(); });
-    file.addEventListener('change', async function () {
-      if (!file.files || !file.files[0]) return;
-      try {
-        var r = await loadImage(file.files[0], 1800);
+  /* ---------- اختيار الصور: كاميرا + معرض + سحب وإفلات + لصق ---------- */
+  function wireSlot(cfg) {
+    var drop = $(cfg.drop), file = $(cfg.file), prev = $(cfg.prev);
+    var cam = cfg.cam ? $(cfg.cam) : null, pick = cfg.pick ? $(cfg.pick) : null;
+
+    function take(f) {
+      if (!f) return;
+      if (!/^image\//.test(f.type || '')) {
+        setMsg($(cfg.statusEl), 'الملف ده مش صورة.', 'e');
+        return;
+      }
+      loadImage(f, 1800).then(function (r) {
         prev.src = r.url; prev.classList.remove('hidden');
         drop.classList.add('on');
-        await onPick(r.canvas);
-      } catch (e) {
-        setMsg($('stId'), 'مش عارف أقرأ الصورة: ' + e.message, 'e');
-      }
+        cfg.onPick(r.canvas);
+      }, function (e) {
+        setMsg($(cfg.statusEl), 'مش عارف أقرأ الصورة: ' + e.message, 'e');
+      });
+    }
+
+    if (cam) cam.addEventListener('click', function (e) {
+      e.stopPropagation();
+      file.setAttribute('capture', 'environment');
+      file.click();
     });
+    if (pick) pick.addEventListener('click', function (e) {
+      e.stopPropagation();
+      file.removeAttribute('capture');
+      file.click();
+    });
+    drop.addEventListener('click', function (e) {
+      if (e.target === file) return;
+      file.removeAttribute('capture');
+      file.click();
+    });
+    file.addEventListener('change', function () {
+      if (file.files && file.files[0]) take(file.files[0]);
+    });
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) {
+        e.preventDefault(); e.stopPropagation();
+        drop.classList.add('drag');
+      });
+    });
+    ['dragleave', 'dragend'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('drag'); });
+    });
+    drop.addEventListener('drop', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      drop.classList.remove('drag');
+      var dt = e.dataTransfer;
+      if (!dt) return;
+      var f = dt.files && dt.files[0];
+      if (!f) {
+        setMsg($(cfg.statusEl), 'اسحب صورة من الجهاز، مش رابط.', 'w');
+        return;
+      }
+      take(f);
+    });
+    return take;
+  }
+
+  var slotId = wireSlot({
+    drop: 'dropId', file: 'fileId', prev: 'prevId', cam: 'camId', pick: 'pickId', statusEl: 'stId',
+    onPick: function (canvas) { state.idCanvas = canvas; $('readId').disabled = false; readIdCard(); }
+  });
+  var slotBack = wireSlot({
+    drop: 'dropBack', file: 'fileBack', prev: 'prevBack', cam: 'camBack', pick: 'pickBack', statusEl: 'stId',
+    onPick: function (canvas) { state.backCanvas = canvas; readBack(); }
+  });
+
+  // لصق صورة من الكليبورد (سطح المكتب)
+  document.addEventListener('paste', function (e) {
+    if (!e.clipboardData) return;
+    var items = e.clipboardData.items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf('image') === 0) {
+        var blob = items[i].getAsFile();
+        if (blob) {
+          e.preventDefault();
+          slotId(blob);
+          return;
+        }
+      }
+    }
+  });
+
+  /* ---------- قراءة ظهر البطاقة: العنوان + مطابقة الرقم ---------- */
+  var ADDRW = /شارع|عمارة|عماره|شقة|شقه|مدينة|مدينه|قسم|مركز|قرية|قريه|بلوك|برج|فيلا|ميدان|طريق|بجوار|امام|أمام|خلف|حي |حى |المعادي|المعادى|الهرم|زايد|اكتوبر|أكتوبر|التجمع|الرحاب|مدينتي|العبور|الشروق/;
+  function cleanAddr(s) {
+    return String(s || '')
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[^\u0621-\u064A\u0660-\u0669\u06F0-\u06F9\s\-\/،,]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function pickAddress(lines) {
+    var cands = [];
+    for (var i = 0; i < lines.length; i++) {
+      var t = cleanAddr(lines[i].text);
+      if (!t) continue;
+      var words = t.split(' ').filter(Boolean);
+      if (words.length < 2) continue;
+      if (LABELS.test(t) && !ADDRW.test(t)) continue;
+      var score = lines[i].conf * 0.4 + words.length * 6 + (ADDRW.test(t) ? 30 : 0) + (t.length > 20 ? 10 : 0);
+      cands.push({ t: t, score: score, i: i });
+    }
+    if (!cands.length) return '';
+    cands.sort(function (a, b) { return b.score - a.score; });
+    var best = cands[0];
+    var next = lines[best.i + 1] ? cleanAddr(lines[best.i + 1].text) : '';
+    if (next && next.split(' ').length <= 4 && !LABELS.test(next) && ADDRW.test(next)) {
+      return (best.t + ' ' + next).trim();
+    }
+    return best.t;
+  }
+  function readBack() {
+    if (!state.backCanvas) return;
+    var st = $('stId');
+    setMsg(st, '<span class="spin"></span> بقرأ ظهر البطاقة (العنوان)…');
+    (async function () {
+      try {
+        var big = upscale(state.backCanvas, Math.min(2, 1600 / Math.max(state.backCanvas.width, 1)));
+        var out = await ocr(big, 6);
+        var addr = pickAddress(out.lines);
+        if (addr && !$('addr').value.trim()) {
+          $('addr').value = addr;
+          setMsg(st, 'العنوان من الظهر: <b>' + addr + '</b> — راجعه، ولو غلط صحّحه في خانة العنوان.', 'o');
+        } else if (!addr) {
+          setMsg(st, 'ما قدرتش أطلع العنوان من صورة الظهر — اكتبه بإيدك في خانة العنوان.', 'w');
+        }
+        var flat = NID.digitsOnly(out.text || '');
+        var m = flat.match(/\d{14}/g) || [];
+        // الأرقام الهندية على الظهر ما بتتقراش بـ Tesseract: نجرّب قارئ الأرقام بتاعنا
+        var backNid = '';
+        try {
+          var rb = NID.recognize(state.backCanvas, { scales: [1, 2] });
+          if (rb && rb.digits && rb.digits.length === 14 && rb.ok) backNid = rb.digits;
+        } catch (e2) {}
+        var same = 0;
+        if (backNid && state.nid && state.nid.length === 14) {
+          for (var k = 0; k < 14; k++) if (backNid[k] === state.nid[k]) same++;
+        }
+
+        if (backNid && state.nid && state.nid.length === 14 && same === 14) {
+          setMsg(st, st.innerHTML + '<div class="msg o">رقم الظهر مطابق للوش ✓</div>');
+        } else if (backNid && state.nid && state.nid.length === 14 && same >= 11) {
+          // قراءتان متقاربتان = غالبًا نفس البطاقة، وواحدة منهم غلطت في كام رقم
+          setMsg(st, st.innerHTML + '<div class="warn"><b>⚠ رقم الظهر مش مطابق تمامًا:</b> الظهر بيقول ' + backNid + ' والوش بيقول ' + state.nid + '. راجع الأرقام المختلفة من البطاقة. الرقم اللي في الخانات فوق جاي من الوش.</div>');
+        } else if (!state.nid && backNid) {
+          setMsg(st, st.innerHTML + '<div class="warn">الظهر فيه رقم مقروء: <b>' + backNid + '</b> — الوش هو اللي بيملا الخانات، فلو عايزه اكتبه فيها بنفسك.</div>');
+        }
+      } catch (e) {
+        setMsg(st, 'قراءة الظهر ما اشتغلتش: ' + e.message, 'w');
+      }
+    })();
   }
 
   /* ---------- قراءة وش البطاقة ---------- */
-  wireDrop('dropId', 'fileId', 'prevId', async function (canvas) {
-    state.idCanvas = canvas;
-    $('readId').disabled = false;
-    await readIdCard();
-  });
-
   async function readIdCard() {
     if (!state.idCanvas) return;
     var st = $('stId');
@@ -362,13 +498,13 @@
   /* ---------- قراءة الرخصة ---------- */
   function wireLic() {
     var setLic = function (which) {
-      return async function (canvas) {
+      return function (canvas) {
         if (which === 'f') state.licF = canvas; else state.licB = canvas;
         $('readLic').disabled = !(state.licF || state.licB);
       };
     };
-    wireDrop('dropLicF', 'fileLicF', 'prevLicF', setLic('f'));
-    wireDrop('dropLicB', 'fileLicB', 'prevLicB', setLic('b'));
+    wireSlot({ drop: 'dropLicF', file: 'fileLicF', prev: 'prevLicF', statusEl: 'stLic', onPick: setLic('f') });
+    wireSlot({ drop: 'dropLicB', file: 'fileLicB', prev: 'prevLicB', statusEl: 'stLic', onPick: setLic('b') });
   }
   wireLic();
 
@@ -460,6 +596,7 @@
       return;
     }
     list.push({ id: Date.now() + '' + Math.random().toString(36).slice(2, 6), name: name, nameEn: $('nameEn').value.trim(), nid: nid,
+      addr: $('addr').value.trim(),
       birth: d.birth || '', gov: d.govName || '', sex: d.gender || '', phone: $('phone').value.trim(),
       licNo: $('licNo').value.trim(), licExp: isoFromAny($('licExp').value) || '', at: new Date().toISOString() });
     setList(list);
@@ -468,9 +605,9 @@
   $('exportCsv').addEventListener('click', function () {
     var list = getList();
     if (!list.length) { setMsg($('listMsg'), 'مفيش حاجة تتصدّر.', 'w'); return; }
-    var head = ['الاسم', 'الاسم بالإنجليزي', 'الرقم القومي', 'تاريخ الميلاد', 'المحافظة', 'النوع', 'الموبايل', 'رقم الرخصة', 'انتهاء الرخصة', 'تاريخ الإضافة'];
+    var head = ['الاسم', 'الاسم بالإنجليزي', 'الرقم القومي', 'العنوان', 'تاريخ الميلاد', 'المحافظة', 'النوع', 'الموبايل', 'رقم الرخصة', 'انتهاء الرخصة', 'تاريخ الإضافة'];
     var rows = list.map(function (d) {
-      return [d.name, d.nameEn, d.nid, d.birth, d.gov, d.sex, d.phone, d.licNo, d.licExp, (d.at || '').slice(0, 10)]
+      return [d.name, d.nameEn, d.nid, d.addr, d.birth, d.gov, d.sex, d.phone, d.licNo, d.licExp, (d.at || '').slice(0, 10)]
         .map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(',');
     });
     var csv = '\uFEFF' + head.join(',') + '\n' + rows.join('\n');
