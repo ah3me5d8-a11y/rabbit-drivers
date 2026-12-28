@@ -13,12 +13,30 @@
 <div class="msg mu" style="text-align:center;font-size:.85rem">كل حاجة بتحصل على تليفونك. صور البطاقة مش بتطلع منه ولا بتترفع لأي مكان.</div>
 
 <div class="card">
-  <h2><span class="n">١</span> صوّر وش البطاقة</h2>
-  <div class="drop" id="dropId">اضغط لتصوير البطاقة أو اختيار صورة من المعرض
-    <input id="fileId" type="file" accept="image/*" capture="environment" hidden>
-    <img id="prevId" class="hidden" alt="">
-    <small>صوّر البطاقة كاملة، أفقية، على أرضية فاتحة، والإضاءة من غير انعكاس.</small>
+  <h2><span class="n">١</span> صور البطاقة</h2>
+  <div class="g2">
+    <div class="drop" id="dropId" data-slot="id">
+      <b>وش البطاقة</b>
+      <small>اسحب الصورة هنا، أو الصقها (Ctrl+V)، أو</small>
+      <div class="row" style="margin-top:6px">
+        <button type="button" class="mini" id="camId">📷 صوّر</button>
+        <button type="button" class="mini" id="pickId">🖼️ اختار صورة</button>
+      </div>
+      <input id="fileId" type="file" accept="image/*" hidden>
+      <img id="prevId" class="hidden" alt="">
+    </div>
+    <div class="drop" id="dropBack" data-slot="back">
+      <b>ظهر البطاقة <span class="mu" style="font-weight:400">(اختياري)</span></b>
+      <small>للعنوان بس. اسحب أو الصق أو</small>
+      <div class="row" style="margin-top:6px">
+        <button type="button" class="mini" id="camBack">📷 صوّر</button>
+        <button type="button" class="mini" id="pickBack">🖼️ اختار صورة</button>
+      </div>
+      <input id="fileBack" type="file" accept="image/*" hidden>
+      <img id="prevBack" class="hidden" alt="">
+    </div>
   </div>
+  <div class="msg mu" style="font-size:.8rem;margin-top:8px">صوّر البطاقة كاملة، أفقية، على أرضية فاتحة، والإضاءة من غير انعكاس. الرقم القومي بيتقرأ من الوش، والظهر بيقرأ العنوان.</div>
   <div class="row"><button class="p big" id="readId" disabled>اقرأ البطاقة</button></div>
   <div id="stId"></div>
 </div>
@@ -35,6 +53,11 @@
     <div class="h"><span>الاسم بالإنجليزي (لفورم Rabbit)</span><button class="copy" data-copy="nameEn">نسخ</button></div>
     <input id="nameEn" placeholder="Mohamed Ibrahim Abdallah Elsayed" autocomplete="off" dir="ltr" style="text-align:left">
     <div class="msg mu" style="font-size:.8rem">مترجم تلقائي من العربي — <b>راجعه وصحّحه</b> قبل ما تنسخه. لو عدّلت الاسم العربي بيتحدث لوحده، ولو عدّلت الإنجليزي بيفضل زي ما كتبته.</div>
+  </div>
+
+  <div class="fld">
+    <div class="h"><span>العنوان (من ظهر البطاقة)</span><button class="copy" data-copy="addr">نسخ</button></div>
+    <input id="addr" placeholder="العنوان زي ما هو مطبوع" autocomplete="off">
   </div>
 
   <div class="fld">
@@ -68,6 +91,7 @@
   </div>
   <div class="row"><button id="readLic" disabled>اقرأ الرخصة</button></div>
   <div id="stLic"></div>
+  <div class="msg mu" style="font-size:.8rem;margin-top:6px">الرخصة مش موجودة في فورم Rabbit، فرقم الرخصة وتاريخ انتهائها بيتحفظوا في لستتك وملف CSV بس — مش بيتلزقوا في الفورم.</div>
 
   <div class="fld">
     <div class="h"><span>رقم الرخصة</span><button class="copy" data-copy="licNo">نسخ</button></div>
